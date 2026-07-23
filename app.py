@@ -3,9 +3,9 @@ import pandas as pd
 import urllib.parse
 import plotly.express as px
 
-# ==========================================
-# 1. KONFIGURASI HALAMAN STREAMLIT
-# ==========================================
+# =========================================================
+# 1. KONFIGURASI HALAMAN STREAMLIT (Cukup 1x di paling atas)
+# =========================================================
 st.set_page_config(
     page_title="Dashboard Kesimpulan Kerja Livechat",
     page_icon="💬",
@@ -13,6 +13,100 @@ st.set_page_config(
     initial_sidebar_state="expanded"
 )
 
+# =========================================================
+# 2. SISTEM LOGIN
+# =========================================================
+USER_CREDENTIALS = {
+    "admin": "admin123",       # Username: admin | Password: admin123
+    "user": "Armadaku03@"      # Username: user  | Password: Armadaku03@
+}
+
+if 'logged_in' not in st.session_state:
+    st.session_state['logged_in'] = False
+
+def login():
+    st.title("🔒 Login Dashboard Livechat")
+    st.subheader("Silakan masukkan akun Anda untuk mengakses dashboard")
+    
+    with st.form("login_form"):
+        username = st.text_input("Username").strip()
+        password = st.text_input("Password", type="password").strip()
+        submit_button = st.form_submit_button("Login")
+        
+        if submit_button:
+            if username in USER_CREDENTIALS and USER_CREDENTIALS[username] == password:
+                st.session_state['logged_in'] = True
+                st.session_state['user_now'] = username
+                st.success("Login berhasil!")
+                try:
+                    st.rerun()
+                except AttributeError:
+                    st.experimental_rerun()
+            else:
+                st.error("Username atau Password salah!")
+
+# Jika belum login, tampilkan layar login
+if not st.session_state['logged_in']:
+    login()
+    st.stop()
+
+# Tombol Logout di Sidebar
+with st.sidebar:
+    st.write(f"👤 Login sebagai: **{st.session_state.get('user_now', '')}**")
+    if st.button("🚪 Logout"):
+        st.session_state['logged_in'] = False
+        try:
+            st.rerun()
+        except AttributeError:
+            st.experimental_rerun()
+
+# =========================================================
+# 3. CUSTOM CSS & BANNER SAMBUTAN (TAMPILAN BARU MODERN)
+# =========================================================
+st.markdown("""
+    <style>
+    .hero-banner {
+        background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+        padding: 30px 25px;
+        border-radius: 12px;
+        color: white;
+        margin-bottom: 25px;
+        border: 1px solid #334155;
+    }
+    .hero-title {
+        font-size: 28px;
+        font-weight: 700;
+        color: #f8fafc;
+        margin-bottom: 5px;
+    }
+    .hero-subtitle {
+        font-size: 15px;
+        color: #94a3b8;
+    }
+    </style>
+""", unsafe_allow_html=True)
+
+user_active = st.session_state.get('user_now', 'User')
+
+st.markdown(f"""
+    <div class="hero-banner">
+        <div class="hero-title">👋 Hello, {user_active.capitalize()}</div>
+        <div class="hero-title" style="font-size: 22px; color: #38bdf8;">Selamat Datang di Dashboard Audit Livechat</div>
+        <p class="hero-subtitle">Pantau performa livechat, KPI tim, dan inventaris toko secara real-time dari satu tempat.</p>
+    </div>
+""", unsafe_allow_html=True)
+
+# =========================================================
+# 4. SPREADSHEET ID & SISA KODE LAMA ANDA DILANJUTKAN DI SINI
+# =========================================================
+# File 1: Kinerja Livechat
+# SPREADSHEET_ID_KINERJA = "..."
+SPREADSHEET_ID_KINERJA = "1BhhkorL74gOyyDuBkWfdyZmaTqC..."
+
+# File 2: KPI Livechat (Baru)
+SPREADSHEET_ID_KPI = "1oX05jZTGEUxmcSw82kNrawnJ0..."
+
+# ... dan sisa kode fungsi & grafik Anda di bawahnya ...
 # ==========================================
 # 2. SPREADSHEET ID GOOGLE SHEETS
 # ==========================================
@@ -271,24 +365,58 @@ def render_tab_content(df, tab_title, is_cost=False):
     else:
         st.warning(f"⚠️ Data '{tab_title}' di Google Sheets masih kosong atau nama tab tidak sesuai.")
 
-# ==========================================
-# 6. SIDEBAR NAVIGATION
-# ==========================================
-st.sidebar.title("💬 Audit Livechat")
-st.sidebar.caption("INVENTARIS & PERFORMANCE TOKO")
-st.sidebar.markdown("---")
+# =========================================================
+# 6. SIDEBAR NAVIGATION (GAYA KATEGORI MODERN)
+# =========================================================
+with st.sidebar:
+    st.markdown("### 💬 **Audit Livechat**")
+    st.caption("PERFORMANCE TOKO DAN PERFORMANCE LIVECHAT")
+    st.markdown("---")
 
-menu_pilihan = st.sidebar.radio(
-    "📌 Pilih Tampilan Dashboard:",
-    ["📊 Kinerja Livechat", "🎯 KPI Livechat"]
-)
+    # KATEGORI 1: WORKSPACE
+    st.markdown("<span style='color: #94a3b8; font-size: 11px; font-weight: bold;'>WORKSPACE</span>", unsafe_allow_html=True)
+    st.radio("Workspace", options=["📊 Dashboard Utama"], label_visibility="collapsed", key="ws_radio")
+    
+    st.write("") # Jarak antarkategori
 
-st.sidebar.markdown("---")
+    # KATEGORI 2: AUDIT & PERFORMANCE
+    st.markdown("<span style='color: #94a3b8; font-size: 11px; font-weight: bold;'>AUDIT & PERFORMANCE</span>", unsafe_allow_html=True)
+    menu_pilihan = st.radio(
+        "Pilih Tampilan Dashboard:",
+        options=["📊 Kinerja Livechat", "🎯 KPI Livechat"],
+        label_visibility="collapsed"
+    )
 
-if st.sidebar.button("🔄 Refresh Data Realtime"):
-    st.cache_data.clear()
-    st.rerun()
+    # --- TAMBAHAN DROPDOWN / PILIHAN BULAN DI SINI ---
+    st.write("") # Jarak 
+    st.markdown("<span style='color: #94a3b8; font-size: 11px; font-weight: bold;'>📁 PERIODE BULAN</span>", unsafe_allow_html=True)
+    
+    daftar_bulan = [
+        "Juli 2026",
+        "Agustus 2026",
+        "September 2026",
+        "Oktober 2026",
+        "November 2026",
+        "Desember 2026"
+    ]
+    
+    bulan_terpilih = st.selectbox(
+        "Pilih Bulan:",
+        options=daftar_bulan,
+        label_visibility="collapsed"
+    )
+    # --------------------------------------------------
 
+    st.write("") # Jarak antarkategori
+
+    # KATEGORI 3: SETTINGS / UTILITY
+    st.markdown("<span style='color: #94a3b8; font-size: 11px; font-weight: bold;'>SETTINGS / UTILITY</span>", unsafe_allow_html=True)
+    if st.button("🔄 Refresh Data Realtime", use_container_width=True):
+        st.cache_data.clear()
+        try:
+            st.rerun()
+        except AttributeError:
+            st.experimental_rerun()
 # ==========================================
 # 7. HEADER DASHBOARD
 # ==========================================
